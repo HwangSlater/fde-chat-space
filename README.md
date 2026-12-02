@@ -44,9 +44,11 @@
    "chat-space": {
      "command": "<이 폴더>\\.venv\\Scripts\\python.exe",
      "args": ["-m", "chat_space", "serve"],
-     "cwd": "<이 폴더>"
+     "cwd": "<이 폴더>",
+     "env": { "PYTHONPATH": "<이 폴더>", "PYTHONIOENCODING": "utf-8" }
    }
    ```
+   Claude Desktop은 `cwd`를 따르지 않을 때가 있어(12/2 Microsoft Store판에서 「No module named chat_space」) `PYTHONPATH`에도 같은 폴더를 넣습니다. Microsoft Store판의 설정 파일은 `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`, 설치판은 `%APPDATA%\Claude\claude_desktop_config.json`입니다. 고친 뒤 Claude Desktop을 완전히 껐다 켭니다.
 
 ## 쓰는 법
 
