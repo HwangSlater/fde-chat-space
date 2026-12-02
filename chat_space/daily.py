@@ -87,7 +87,7 @@ def _requests(sv, reader, bid, now, today, operator_id, report) -> None:
             count = len(open_reqs)
             text = texts.OVERDUE.format(mention=f"<{operator_id}>", name=req["name"], due=due, count=count)
             sv._send(bid, thread, {"text": text}, f"{key}:overdue:{req['due']}")
-            if req.get("log_link"):
+            if req.get("log_link") and sv.clicks is not None:   # 비공개 글은 챗봇만. 사람 계정 방식에서는 보내지 않음
                 sv._send(bid, thread, {"text": texts.OVERDUE_PRIVATE.format(log_link=req["log_link"]),
                                        "privateMessageViewer": {"name": operator_id}}, f"{key}:overdue:private:{req['due']}")
             req["escalated"] = True

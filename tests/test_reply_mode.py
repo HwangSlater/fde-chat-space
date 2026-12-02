@@ -77,3 +77,19 @@ def test_daily_uses_reply_choice(renv):
     g.human_reply(space, thread, GARAM, "보유 없음", "2026-12-02T12:00:00")
     rep = run_daily_check(sv, datetime(2026, 12, 3, 9))
     assert rep["negative"] == 1 and rep["finished"] == 1 and rep["escalated"] == 0
+
+
+def test_overdue_without_private_note(renv):
+    """시험(12/2): 사람 계정 방식에서 기한 지남 알림이 요청 기록 링크를 비공개 글로 보내려다 Google에 거절당해 매일 알림이 멈추던 것."""
+    sv, _, g, space = renv
+    sv.invite_member(space, GARAM)
+    sv.prepare_upload_folder(space, "CUR-003", "T3", GARAM)
+    sv.post_message(space, "자료:CUR-003", "📂 자료 요청 · CUR-003\n{@garam@example.com} 님, 부탁드립니다.", "T3",
+                    mention=[GARAM], buttons=["업로드 완료", "보유 없음", "기한 조정 요청"], answerers=[GARAM],
+                    request={"asset_ids": ["CUR-003"], "name": "CUR-003", "owner": GARAM, "due": "2026-12-03T18:00",
+                             "log_link": "https://docs.google.com/x"}, request_key="R26BK01850754:자료:CUR-003:요청:1")
+    report = run_daily_check(sv, now=datetime(2026, 12, 5, 9))
+    assert report["escalated"] == 1
+    texts_ = [m["body"]["text"] for m in g.messages.values()]
+    assert any("기한" in t and "미회신" in t for t in texts_)
+    assert not any("privateMessageViewer" in m["body"] for m in g.messages.values())
