@@ -107,6 +107,19 @@ class GoogleChatUser:
             raise GoogleError("이 Chat API 버전에는 글 고정이 없습니다.")
         _call(pins().create(parent=space, body={"message": message}))
 
+    def find_dm(self, email):
+        try:
+            return _call(self.chat.spaces().findDirectMessage(name=f"users/{email}")).get("name")
+        except GoogleError as e:
+            if e.status in (403, 404):
+                return None
+            raise
+
+    def setup_dm(self, email):
+        body = {"space": {"spaceType": "DIRECT_MESSAGE"},
+                "memberships": [{"member": {"name": f"users/{email}", "type": "HUMAN"}}]}
+        return _call(self.chat.spaces().setup(body=body))["name"]
+
     def list_messages(self, space, thread=None, since=None):
         parts = []
         if thread:

@@ -110,7 +110,7 @@ class Reader:
             from_target = bool(mine)
             row = {"time": m.create_time, "kind": "답장", "who": id_to_email.get(m.sender_id, m.sender_id),
                    "from_mentioned": from_target, "has_attachment": m.has_attachment,
-                   "text": texts.QUOTE.format(text=m.text), "message": m.name, "reply_to": last}
+                   "text": texts.QUOTE.format(text=m.text), "message": m.name, "reply_to": last, "choice": None}
             if sv.clicks is None and from_target and asked.get("buttons"):
                 row["choice"] = cards.parse_choice(m.text, asked["buttons"])
                 row["request_key"] = asked["request_key"]

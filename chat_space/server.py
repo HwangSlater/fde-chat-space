@@ -13,6 +13,7 @@ from .ports import GoogleError, LoginRequired
 from .reading import Reader
 from .service import Service, ToolError
 from .settings import Settings
+from .dm import DirectMessages
 from .drive_store import DriveStore
 from .store import Store
 
@@ -22,7 +23,7 @@ mcp = MCPServer("chat-space", instructions=(
 
 
 @lru_cache(maxsize=1)
-def _service() -> tuple[Service, Reader]:
+def _service() -> tuple[Service, Reader, DirectMessages]:
     settings = Settings.load()
     user_creds = auth.user_credentials(settings)
     bot_creds = auth.bot_credentials(settings)
@@ -33,7 +34,7 @@ def _service() -> tuple[Service, Reader]:
     drive = GoogleDrive(user_creds)
     store = DriveStore(drive, settings.bids_root_folder, Store())  # 공고별 기록은 드라이브에(어느 PC에서나)
     sv = Service(settings, store, GoogleChatUser(user_creds), poster, drive, clicks)
-    return sv, Reader(sv)
+    return sv, Reader(sv), DirectMessages(sv)
 
 
 def _run(fn):
@@ -124,6 +125,20 @@ def find_attachments(space: str, since: str | None = None) -> dict:
 def close_bid_space(space: str, kind: str) -> dict:
     """채팅방 닫기. kind: nogo(참여 안 함) · done(끝). 남은 버튼을 떼고 이름 끝에 표시한다."""
     return _run(lambda: _service()[1].close_bid_space(space, kind))
+
+
+@mcp.tool()
+def send_direct_message(email: str, text: str, grade: str, buttons: list[str] | None = None,
+                        request_key: str | None = None) -> dict:
+    """한 사람에게 1:1 채팅을 보낸다(로그인한 사람 이름으로). 공고와 상관없는 질문에 쓴다.
+    buttons를 주면 「답장으로 번호를 적어 주세요」가 붙는다. 돌려줌: sent / blocked / failed(+paste) / duplicate."""
+    return _run(lambda: _service()[2].send(email, text, grade, buttons, request_key))
+
+
+@mcp.tool()
+def read_direct_messages(email: str, since: str | None = None) -> dict:
+    """그 사람과의 1:1 채팅에서 상대가 보낸 글을 시간순으로. 내 글에 번호 안내가 있었으면 choice를 읽는다."""
+    return _run(lambda: {"rows": _service()[2].read(email, since)})
 
 
 @mcp.tool()

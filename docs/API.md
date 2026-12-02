@@ -22,6 +22,8 @@
 | [update_bid](#update_bid) | 마감 · 공고명 고치기 |
 | [find_attachments](#find_attachments) | 채팅방에 바로 올린 파일 찾기 |
 | [close_bid_space](#close_bid_space) | 채팅방 닫기 |
+| [send_direct_message](#send_direct_message) | 한 사람에게 1:1 채팅 보내기 |
+| [read_direct_messages](#read_direct_messages) | 1:1 채팅에서 상대가 보낸 글 읽기 |
 | [run_daily](#run_daily) | 매일 알림을 지금 한 번 |
 
 ---
@@ -391,6 +393,51 @@
 
 ```json
 { "closed": "nogo", "name": "[R26BK01850754] 리빙랩 프로젝트 운영 (마감 12/10) · No-go" }
+```
+
+---
+
+## send_direct_message
+
+한 사람에게 1:1 채팅(DM)을 보냅니다. 로그인한 사람 이름으로 나갑니다. 공고와 상관없는 질문(「이 자료 있으세요?」)에 씁니다. 공고 자료 요청은 진행 상황을 같이 보도록 공고 채팅방의 자료 스레드(`post_message`)를 씁니다.
+
+**요청**
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `email` | string | 예 | 받는 사람(회사 도메인만) |
+| `text` | string | 예 | 본문 |
+| `grade` | string | 예 | 글에 담긴 자료의 가장 높은 등급(T1~T4). [보안 검사](#등급과-보안-검사)는 채팅방과 같음 |
+| `buttons` | string[] | | 고를 것. 글 끝에 「답장으로 번호를 적어 주세요: 1 … / 2 …」가 붙음 |
+| `request_key` | string | | 같은 글을 두 번 보내지 않게 하는 키. 없으면 받는 사람 + 본문으로 만듦 |
+
+처음 보내면 그 사람과의 1:1 채팅방을 열고, 이미 있으면 그 방에 이어 씁니다.
+
+**응답**: `sent`(`{space, message}`) · `blocked` · `failed` + `paste` · `duplicate` (뜻은 [post_message](#post_message)와 같음)
+
+```json
+{ "email": "garam@example.com", "text": "커리큘럼(AI 실무 18시간) 최신본 갖고 계세요?", "grade": "T3", "buttons": ["있음", "없음"] }
+```
+```json
+{ "sent": { "space": "spaces/DDDD", "message": "spaces/DDDD/messages/EEEE.FFFF" } }
+```
+
+**오류**: `회사 밖 이메일에는 1:1 채팅을 보내지 않습니다: …`
+
+---
+
+## read_direct_messages
+
+그 사람과의 1:1 채팅에서 **상대가 보낸 글**을 시간순으로 돌려줍니다. 바로 앞의 내 글에 번호 안내가 있었으면 `choice`를 읽습니다. 1:1 채팅이 아직 없으면 빈 목록입니다.
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `email` | string | 예 | 상대 |
+| `since` | string | | 이 시각 뒤만 |
+
+```json
+{ "rows": [ { "time": "2026-12-02T11:00:00Z", "who": "garam@example.com", "choice": "있음",
+              "has_attachment": false, "text": "채팅방에서 온 글: «1 내일 올릴게요»", "message": "spaces/DDDD/messages/…" } ] }
 ```
 
 ---

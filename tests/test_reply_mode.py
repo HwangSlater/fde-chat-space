@@ -45,7 +45,7 @@ def test_ceo_reply_read_as_choice_only_from_ceo(renv):
     g.human_reply(space, thread, EUNJAE, "1", "2026-12-02T11:00:00")
     g.human_reply(space, thread, DOYUN, "2 인력 부족", "2026-12-02T11:05:00")
     rows = [r for r in reader.read_thread(space, "승인") if r["kind"] == "답장"]
-    assert rows[0]["from_mentioned"] is False and "choice" not in rows[0]
+    assert rows[0]["from_mentioned"] is False and rows[0]["choice"] is None
     assert rows[1]["from_mentioned"] and rows[1]["choice"] == "No-go"
     assert all(r["message"] not in sv.store.load("R26BK01850754")["messages"] for r in rows)  # 내 글은 답장이 아님
 

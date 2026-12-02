@@ -1,6 +1,6 @@
 # 채팅방 도구 (chat-space MCP)
 
-공고 1건마다 Google Chat 채팅방과 드라이브 폴더를 만들고, 대표 확인 · 자료 요청 · 승인을 채팅방에서 주고받게 하는 Claude용 MCP 서버입니다. 팀 커밋먼트 제안 업무 자동화의 한 부분입니다(공고 추천: [fde-bid-recommend](https://github.com/HwangSlater/fde-bid-recommend)).
+공고 1건마다 Google Chat 채팅방과 드라이브 폴더를 만들고, 대표 확인 · 자료 요청 · 승인을 채팅방에서 주고받게 하는 Claude용 MCP 서버입니다. 한 사람에게 1:1 채팅으로 묻고 답장을 읽을 수도 있습니다. 팀 커밋먼트 제안 업무 자동화의 한 부분입니다(공고 추천: [fde-bid-recommend](https://github.com/HwangSlater/fde-bid-recommend)).
 
 - **보내는 사람은 로그인한 사람입니다.** 각자 자기 계정으로 로그인하면 글이 그 사람 이름으로 나갑니다. 챗봇 계정은 없습니다.
 - **응답은 답장 번호로 받습니다.** 글 끝에 「이 글에 답장으로 번호를 적어 주세요: 1 업로드 완료 / 2 보유 없음」이 붙고, 멘션한 사람의 답장만 결정으로 읽습니다.
@@ -56,6 +56,8 @@ Claude에게 말로 시키면 Claude가 도구를 부릅니다. 예:
 | 「대표님께 참여 여부 물어봐 줘」 | `post_message`(승인 스레드, 1 Go / 2 No-go) |
 | 「대표님 답 왔어?」 | `read_thread` |
 | 「문가람님께 커리큘럼 요청해 줘」 | `invite_member` → `prepare_upload_folder` → `post_message` |
+| 「문가람님께 1:1로 커리큘럼 있는지 물어봐 줘」 | `send_direct_message` |
+| 「문가람님 답장 왔어?」 | `read_direct_messages` |
 | 「오늘 알림 돌려 줘」 | `run_daily` |
 
 매일 아침 알림(기한 하루 전 · 지남 · D-day · 채팅방 첨부)은 `python -m chat_space daily`를 예약해 돌립니다.
@@ -65,7 +67,7 @@ Claude에게 말로 시키면 Claude가 도구를 부릅니다. 예:
 ```
 .venv\Scripts\python -m pytest -q tests
 ```
-가짜 Google로 60개 사례(보안 검사, 멘션, 중복, 여러 PC, 답장 읽기, 매일 알림 등)를 돌립니다.
+가짜 Google로 63개 사례(보안 검사, 멘션, 중복, 여러 PC, 답장 읽기, 매일 알림 등)를 돌립니다.
 
 ## 알려진 점
 

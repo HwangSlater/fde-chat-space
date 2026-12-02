@@ -27,6 +27,7 @@ class FakeGoogle:
         self.app_added: set[str] = set()
         self.notified: list[tuple] = []
         self.texts: dict[tuple, str] = {}
+        self.dms: dict[str, str] = {}
 
     def _uid(self, email):
         return "users/" + str(abs(hash(email)) % 10**9)
@@ -68,6 +69,16 @@ class FakeGoogle:
 
     def list_members(self, space):
         return [{"email": e, "user": u} for e, u in self.members[space].items()]
+
+    def find_dm(self, email):
+        return self.dms.get(email.lower())
+
+    def setup_dm(self, email):
+        name = f"spaces/D{next(self._n)}"
+        self.dms[email.lower()] = name
+        self.spaces[name] = {"name": name, "displayName": "", "spaceType": "DIRECT_MESSAGE"}
+        self.members[name] = {self.operator: self._uid(self.operator), email.lower(): self._uid(email.lower())}
+        return name
 
     def pin(self, message):
         self.pins.append(message)
