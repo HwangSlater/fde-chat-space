@@ -1,0 +1,11 @@
+{
+  "company_domain": "example.com",
+  "operator_email": "haneul@example.com",
+  "operator_name": "서하늘",
+  "ceo_email": "doyun@example.com",
+  "ceo_name": "권도윤",
+  "bids_root_folder": "<드라이브 03_공고별 폴더 ID>",
+  "oauth_client_file": "<저장소 밖 OAuth 클라이언트 JSON 위치>",
+  "bot_key_file": "<저장소 밖 챗봇 서비스 계정 키 위치>",
+  "pubsub_subscription": "projects/<프로젝트>/subscriptions/<구독>"
+}
