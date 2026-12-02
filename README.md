@@ -9,6 +9,8 @@
 
 **사용 설명서(도구별 요청 · 응답): [docs/API.md](docs/API.md)**
 
+**시험 결과: [docs/시험.md](docs/시험.md)** — 실제처럼 쓴 글 · 답장 155건(정답 먼저) 불일치 0, 무작위 입력 3,600번 멈춤 0, 단위 시험 105개
+
 ## 설치
 
 1. Google Workspace(Business 이상) 조직에 Google Cloud 프로젝트를 만들고 **Google Chat API · Google Drive API**를 켭니다.
@@ -69,7 +71,7 @@ Claude에게 말로 시키면 Claude가 도구를 부릅니다. 예:
 ```
 .venv\Scripts\python -m pytest -q tests
 ```
-가짜 Google로 66개 사례(보안 검사, 멘션, 중복, 여러 PC, 답장 읽기, 매일 알림 등)를 돌립니다.
+가짜 Google로 105개 사례(보안 검사, 멘션, 중복, 여러 PC, 답장 읽기, 매일 알림 등)를 돌립니다.
 
 ## 알려진 점
 
