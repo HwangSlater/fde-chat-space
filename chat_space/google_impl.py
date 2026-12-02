@@ -29,6 +29,12 @@ def _call(request):
         raise GoogleError(f"연결 실패: {e}", retry=True) from e
 
 
+def _direct(perm: dict) -> bool:
+    """이 파일에 직접 준 권한인가. 내용이 없으면(옛 응답) 직접 준 것으로 본다."""
+    details = perm.get("permissionDetails") or []
+    return not details or any(not d.get("inherited") for d in details)
+
+
 def _pages(make, key):
     token = None
     while True:
@@ -194,8 +200,11 @@ class GoogleDrive:
 
     def grant(self, folder, email, role, notify=False):
         perms = _call(self.drive.permissions().list(
-            fileId=folder, fields="permissions(id,emailAddress,role)", supportsAllDrives=True)).get("permissions", [])
-        mine = next((p for p in perms if (p.get("emailAddress") or "").lower() == email.lower()), None)
+            fileId=folder, fields="permissions(id,emailAddress,role,permissionDetails)",
+            supportsAllDrives=True)).get("permissions", [])
+        # 부모에서 물려받은 권한은 이 폴더에서 고칠 수 없다(고치면 404 Permission not found, 12/2 E2E).
+        # 이 폴더에 직접 준 권한만 「내 권한」으로 보고, 없으면 새로 준다
+        mine = next((p for p in perms if (p.get("emailAddress") or "").lower() == email.lower() and _direct(p)), None)
         if mine and mine["role"] == role:
             return
         if mine:
