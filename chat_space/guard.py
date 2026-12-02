@@ -19,9 +19,14 @@ _GOOGLE_LINK = re.compile(r"(?:docs|drive)\.google\.com/\S*", re.IGNORECASE)
 # 숫자 사이에 띄어쓰기 · 하이픈 · 점이 섞여도 잡는다. 앞뒤가 영문 · 숫자면 공고번호 같은 다른 번호로 본다.
 _SEP = r"[\s\-.]?"
 _RRN = re.compile(rf"(?<![0-9A-Za-z])\d{{2}}{_SEP}\d{{2}}{_SEP}\d{{2}}\s*[-]?\s*[1-4]{_SEP}\d{{3}}{_SEP}\d{{3}}(?![0-9A-Za-z])")
-_MOBILE = re.compile(rf"(?<![0-9A-Za-z])01[016789]{_SEP}\d{{3,4}}{_SEP}\d{{4}}(?![0-9A-Za-z])")
+# 국내 꼴(010-…)과 국제 꼴(+82 10-… · 82-10-… · +82 (0)10-…)
+_MOBILE = re.compile(rf"(?<![0-9A-Za-z])(?:\+?82{_SEP}(?:\(0\){_SEP})?1[016789]|01[016789]){_SEP}\d{{3,4}}{_SEP}\d{{4}}(?![0-9A-Za-z])")
 
-_AMOUNT = re.compile(r"\d[\d,.]*\s*(?:억|(?:천|백)?만)\s*원?|\d[\d,.]*\s*원(?![가-힣])")
+_AMOUNT = re.compile(
+    r"\d[\d,.]*\s*(?:억|(?:천|백)?만)\s*원?|\d[\d,.]*\s*원(?![가-힣])"      # 3억 · 4,720만 원 · 47,200,000원
+    r"|(?:₩|KRW)\s*\d[\d,.]*"                                              # ₩30,000,000 · KRW 30,000,000
+    r"|(?<![\d,.])\d{1,3}(?:,\d{3}){2,}(?![\d,])"                          # 단위 없는 30,000,000(백만 이상)
+    r"|[일이삼사오육칠팔구십백천]+\s*억|[일이삼사오육칠팔구십백천]+\s*만\s*원")  # 일억 오천만 원(「천만에요」는 안 잡음)
 # 신용등급 꼴만(AAA ~ C-). 「D-3」 같은 D-day, 「A안」은 잡지 않는다.
 _CREDIT = re.compile(r"(?<![A-Za-z0-9])(?:AAA|AA[+-]?|A[+-]|BBB[+-]?|BB[+-]?|B[+0-]|CCC[+-]?|CC[+-]?|C[+-])(?![A-Za-z0-9])")
 _FILE = re.compile(r"\.(?:pdf|hwpx?|xlsx?|xlsm|csv|docx?|pptx?|zip|jpe?g|png)(?![A-Za-z0-9])", re.IGNORECASE)
@@ -60,8 +65,8 @@ def check_sensitive(text: str) -> list[str]:
 
 def check_message(grade: str, texts: list[str]) -> list[str]:
     """글 하나(본문 · 버튼 · 입력 칸 이름 등)를 등급에 맞게 검사한다."""
-    if grade not in GRADES:
-        return [f"등급은 T1 · T2 · T3 · T4 중 하나여야 합니다(받은 값: {grade or '없음'})."]
+    if grade not in GRADES:   # 보안 검사에 걸린 것이 아니라 잘못 부른 것: 오류로 돌려준다
+        raise ValueError(f"등급은 T1 · T2 · T3 · T4 중 하나여야 합니다(받은 값: {grade or '없음'}).")
     reasons: list[str] = []
     for text in texts:
         reasons += check_personal(text)

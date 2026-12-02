@@ -41,10 +41,14 @@ def _service() -> tuple[Service, Reader, DirectMessages, OpenSpaces]:
 def _run(fn):
     try:
         return fn()
+    except UnicodeError:
+        return {"error": "보낼 수 없는 글자(깨진 문자)가 들어 있습니다. 글을 다시 붙여 넣어 주세요."}
     except (ToolError, LoginRequired, FileNotFoundError, ValueError, TimeoutError) as e:
         return {"error": str(e)}
     except GoogleError as e:
         return {"error": f"Google이 거절했습니다: {e}"}
+    except (TypeError, AttributeError, KeyError) as e:   # 값의 모양이 틀림(글자 칸에 숫자 등). 도구가 죽지 않게
+        return {"error": f"입력 값의 모양이 맞지 않습니다({type(e).__name__}). 글자 칸에는 글자를, 목록 칸에는 목록을 넣어 주세요."}
 
 
 @mcp.tool()

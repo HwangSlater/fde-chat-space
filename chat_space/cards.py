@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 CLICK_FUNCTION = "chat_space_click"
 
@@ -70,14 +71,35 @@ def reply_hint(buttons: list[str], inputs: list[dict]) -> str:
     return f"\n\n이 글에 답장으로 번호를 적어 주세요: {choices}{tail}"
 
 
+# 번호 뒤에 붙으면 번호가 아니라 수량인 말(「1시간 뒤에」 「2주 걸려요」 「1차본」)
+UNIT_WORDS = ("시간", "분", "초", "일", "주", "달", "개월", "년", "차", "부", "건", "명", "개", "번째", "시", "월", "원",
+              "만", "억", "천", "장", "페이지", "쪽", "회", "가지", "등")
+
+
 def parse_choice(text: str, buttons: list[str]) -> str | None:
-    """답장 첫머리의 번호나 버튼 이름을 버튼으로 바꾼다. 못 알아보면 None."""
-    head = (text or "").strip()
-    m = re.match(r"^\s*(\d)(?!\d)", head)
+    """답장 첫머리의 번호나 버튼 이름을 버튼으로 바꾼다. 못 알아보면 None.
+
+    번호는 따로 떨어져 있을 때만 고른 것으로 본다: 「1」 「1번」 「1. 업로드 완료」 「1 올렸어요」.
+    「1시간 뒤에」 「2주 걸려요」 「1,2」처럼 수량이거나 둘 이상이면 고르지 않은 것으로 본다(사람이 확인).
+    """
+    head = unicodedata.normalize("NFKC", text or "").strip()
+    m = re.match(r"^(\d)(?!\d)(.*)$", head, re.S)
     if m and 1 <= int(m.group(1)) <= len(buttons):
-        return buttons[int(m.group(1)) - 1]
+        rest = m.group(2)
+        pick = buttons[int(m.group(1)) - 1]
+        if not rest.strip():
+            return pick
+        if rest.startswith("번") and not rest.startswith("번째"):
+            return pick
+        if rest[0] in " .):-":
+            after = rest.lstrip(" .):-")
+            word = re.match(r"[가-힣A-Za-z]+", after)
+            if not (word and word.group(0).startswith(UNIT_WORDS)):
+                return pick
+        return None
+    flat = re.sub(r"\s+", "", head).lower()
     for b in sorted(buttons, key=len, reverse=True):
-        if head.lower().startswith(b.lower()):
+        if flat.startswith(re.sub(r"\s+", "", b).lower()):   # 「보유없음」도 「보유 없음」으로
             return b
     return None
 

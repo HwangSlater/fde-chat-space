@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from datetime import datetime
 
@@ -240,6 +241,10 @@ class Service:
         bid = self._bid(space)
         if bid["closed"]:
             raise ToolError("닫힌 채팅방에는 글을 보내지 않습니다.")
+        # 본문의 {@이메일} 자리는 mention에 없어도 멘션으로 본다(자리 글자가 그대로 나가지 않게)
+        mention = list(mention) + [e for e in re.findall(r"\{@([^}]+)\}", text)
+                                   if e.strip().lower() not in {x.lower() for x in mention}]
+        mention = [e.strip() for e in mention]
         thread = self.logical_thread(bid, thread)
         key = naming.thread_key(bid["bid_no"], thread)
         if key not in bid["threads"] and not text.lstrip().startswith(naming.expected_header(thread)):
@@ -329,11 +334,18 @@ class Service:
         with self.store.locked():
             bid = self._bid(space)
             if deadline:
-                bid["deadline"] = datetime.fromisoformat(deadline).isoformat()
+                try:
+                    bid["deadline"] = datetime.fromisoformat(str(deadline).strip()).isoformat()
+                except ValueError:
+                    raise ToolError("입찰마감 날짜를 읽지 못했습니다. 2026-12-10T18:00 꼴로 알려 주세요.") from None
                 bid["notices"] = [n for n in bid["notices"] if not n.startswith("dday:")]
             if title:
                 bid["info"]["title"] = title
             name = naming.space_name(bid["bid_no"], bid["info"].get("title", ""), datetime.fromisoformat(bid["deadline"]))
+            if guard.check_space_name(name):   # 만들 때와 같이: 공고명에 개인정보로 보이는 숫자가 있으면 바꾸지 않음
+                raise ToolError("새 공고명에 개인정보로 보이는 숫자가 있어 채팅방 이름을 바꾸지 않았습니다.")
+            if bid["closed"] in naming.CLOSED_SUFFIX:   # 닫힌 방이면 「 · 종료」 표시를 지키며 바꿈
+                name = naming.closed_name(name, bid["closed"])
             if name != bid["name"]:
                 self._pace(bid["space"])
                 self._retry(self.user.rename_space, bid["space"], name)

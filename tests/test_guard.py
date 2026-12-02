@@ -72,8 +72,10 @@ def test_personal_inside_url_ignored():
 
 
 def test_bad_grade():
-    assert check_message("T9", ["안녕하세요"])
-    assert check_message("", ["안녕하세요"])
+    """잘못된 등급은 「보안 검사에 걸림」이 아니라 오류(시험 12/2: 스킬이 보안 문제로 잘못 안내하던 것)."""
+    for g in ("T9", "", "t3"):
+        with pytest.raises(ValueError, match="등급은"):
+            check_message(g, ["안녕하세요"])
 
 
 def test_buttons_checked_too():
