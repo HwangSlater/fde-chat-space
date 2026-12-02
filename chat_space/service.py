@@ -217,7 +217,12 @@ class Service:
         key = naming.thread_key(bid["bid_no"], thread)
         mid = naming.message_id(request_key)
         self._pace(bid["space"])
-        return self._retry(self.bot.create_message, bid["space"], body, key, mid, bid["threads"].get(key))
+        msg = self._retry(self.bot.create_message, bid["space"], body, key, mid, bid["threads"].get(key))
+        # 도구가 보낸 글(다시 알림 · 기한 지남 등)은 나중에 스레드를 읽을 때 사람 답장으로 보지 않게 적어 둔다(12/2 E2E)
+        name = (msg or {}).get("name") if isinstance(msg, dict) else None
+        if name and name not in bid.setdefault("sent", []):
+            bid["sent"].append(name)
+        return msg
 
     def post_message(self, space: str, thread: str, text: str, grade: str, mention: list[str] | None = None,
                      buttons: list[str] | None = None, inputs: list[dict] | None = None,

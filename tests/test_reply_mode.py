@@ -93,3 +93,16 @@ def test_overdue_without_private_note(renv):
     texts_ = [m["body"]["text"] for m in g.messages.values()]
     assert any("기한" in t and "미회신" in t for t in texts_)
     assert not any("privateMessageViewer" in m["body"] for m in g.messages.values())
+
+
+def test_다시_알림은_답장으로_읽지_않는다(renv):
+    """시험(12/2 Desktop E2E): 사람 계정 방식에서 도구가 보낸 다시 알림이 스레드를 읽을 때 「답장」으로 나오던 것."""
+    sv, reader, g, space = renv
+    sv.invite_member(space, GARAM)
+    sv.prepare_upload_folder(space, "CUR-003", "T3", GARAM)
+    sv.post_message(space, "자료:CUR-003", "📂 자료 요청 · CUR-003\n{@garam@example.com} 님, 부탁드립니다.", "T3",
+                    mention=[GARAM], buttons=["업로드 완료", "보유 없음", "기한 조정 요청"], answerers=[GARAM],
+                    request={"asset_ids": ["CUR-003"], "name": "CUR-003", "owner": GARAM, "due": "2026-12-03T18:00",
+                             "log_link": "https://docs.google.com/x"}, request_key="R26BK01850754:자료:CUR-003:요청:1")
+    assert run_daily_check(sv, now=datetime(2026, 12, 2, 9))["reminded"] == 1
+    assert [r for r in reader.read_thread(space, "자료:CUR-003") if r["kind"] == "답장"] == []

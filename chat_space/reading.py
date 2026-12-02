@@ -100,7 +100,7 @@ class Reader:
             if m.name in ours:
                 seen.append(m.name)
                 continue
-            if m.sender_is_bot:
+            if m.sender_is_bot or m.name in bid.get("sent", []):   # 도구가 보낸 다시 알림 등은 답장이 아님
                 continue
             # 이 사람에게 물은 가장 최근 글(버튼이 있는 글 먼저). 사이에 일반 안내 글이 끼어도 질문에 붙인다
             mine = [n for n in seen if m.sender_id in (ours[n].get("answerers") or ours[n].get("mentions") or [])]
