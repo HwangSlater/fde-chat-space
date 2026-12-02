@@ -13,6 +13,7 @@ from .ports import GoogleError, LoginRequired
 from .reading import Reader
 from .service import Service, ToolError
 from .settings import Settings
+from .spaces import OpenSpaces
 from .dm import DirectMessages
 from .drive_store import DriveStore
 from .store import Store
@@ -23,7 +24,7 @@ mcp = MCPServer("chat-space", instructions=(
 
 
 @lru_cache(maxsize=1)
-def _service() -> tuple[Service, Reader, DirectMessages]:
+def _service() -> tuple[Service, Reader, DirectMessages, OpenSpaces]:
     settings = Settings.load()
     user_creds = auth.user_credentials(settings)
     bot_creds = auth.bot_credentials(settings)
@@ -34,7 +35,7 @@ def _service() -> tuple[Service, Reader, DirectMessages]:
     drive = GoogleDrive(user_creds)
     store = DriveStore(drive, settings.bids_root_folder, Store())  # 공고별 기록은 드라이브에(어느 PC에서나)
     sv = Service(settings, store, GoogleChatUser(user_creds), poster, drive, clicks)
-    return sv, Reader(sv), DirectMessages(sv)
+    return sv, Reader(sv), DirectMessages(sv), OpenSpaces(sv)
 
 
 def _run(fn):
@@ -139,6 +140,21 @@ def send_direct_message(email: str, text: str, grade: str, buttons: list[str] | 
 def read_direct_messages(email: str, since: str | None = None) -> dict:
     """그 사람과의 1:1 채팅에서 상대가 보낸 글을 시간순으로. 내 글에 번호 안내가 있었으면 choice를 읽는다."""
     return _run(lambda: {"rows": _service()[2].read(email, since)})
+
+
+@mcp.tool()
+def send_space_message(space: str, text: str, grade: str, mention: list[str] | None = None,
+                       buttons: list[str] | None = None, thread: str | None = None,
+                       request_key: str | None = None) -> dict:
+    """이미 있는 스페이스(로그인한 사람이 멤버인 방)에 글을 보낸다. space는 채팅방 링크나 spaces/….
+    thread를 주면(스레드 ID) 그 스레드에 답글로. 돌려줌: sent / not_members / blocked / failed(+paste) / duplicate."""
+    return _run(lambda: _service()[3].send(space, text, grade, mention, buttons, thread, request_key))
+
+
+@mcp.tool()
+def read_space_messages(space: str, thread: str | None = None, since: str | None = None) -> dict:
+    """이미 있는 스페이스에서 다른 사람이 쓴 글을 시간순으로. 내 글의 번호 안내에 대한 답이면 choice를 읽는다."""
+    return _run(lambda: {"rows": _service()[3].read(space, thread, since)})
 
 
 @mcp.tool()

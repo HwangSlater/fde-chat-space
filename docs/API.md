@@ -24,6 +24,8 @@
 | [close_bid_space](#close_bid_space) | 채팅방 닫기 |
 | [send_direct_message](#send_direct_message) | 한 사람에게 1:1 채팅 보내기 |
 | [read_direct_messages](#read_direct_messages) | 1:1 채팅에서 상대가 보낸 글 읽기 |
+| [send_space_message](#send_space_message) | 이미 있는 스페이스에 글 보내기 |
+| [read_space_messages](#read_space_messages) | 이미 있는 스페이스의 글 읽기 |
 | [run_daily](#run_daily) | 매일 알림을 지금 한 번 |
 
 ---
@@ -438,6 +440,53 @@
 ```json
 { "rows": [ { "time": "2026-12-02T11:00:00Z", "who": "garam@example.com", "choice": "있음",
               "has_attachment": false, "text": "채팅방에서 온 글: «1 내일 올릴게요»", "message": "spaces/DDDD/messages/…" } ] }
+```
+
+---
+
+## send_space_message
+
+이미 있는 스페이스(사람이 만든 팀 방 등)에 글을 보냅니다. 로그인한 사람이 그 방의 멤버여야 합니다. 공고 채팅방이 아니므로 기록 · 폴더 · 매일 알림은 없습니다.
+
+**요청**
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `space` | string | 예 | 채팅방 주소를 그대로(`https://mail.google.com/chat/u/0/#chat/space/AAQA…`, `https://chat.google.com/room/AAQA…`) 또는 `spaces/AAQA…` |
+| `text` | string | 예 | 본문. 멘션 자리에 `{@이메일}` |
+| `grade` | string | 예 | 글에 담긴 자료의 가장 높은 등급. [보안 검사](#등급과-보안-검사)는 같음 |
+| `mention` | string[] | | 멘션할 이메일. 그 방 멤버여야 함 |
+| `buttons` | string[] | | 고를 것. 「답장으로 번호를 적어 주세요」가 붙음 |
+| `thread` | string | | 스레드 ID를 주면 그 스레드에 답글로. 없으면 새 글 |
+| `request_key` | string | | 같은 글을 두 번 보내지 않게 하는 키 |
+
+**응답**: `sent`(`{space, thread, message}`) · `not_members` · `blocked` · `failed` + `paste` · `duplicate`
+
+방 이름(「경영지원팀」)만으로는 찾지 못합니다. 이 조직에서는 채팅방 목록 읽기가 막혀 있어서 주소가 필요합니다. 로그인한 계정이 멤버가 아닌 방이면 `failed`에 「멤버인지 확인해 주세요」가 옵니다.
+
+```json
+{ "space": "https://mail.google.com/chat/u/0/#chat/space/AAQAxyz", "grade": "T3",
+  "text": "{@garam@example.com} 님, 커리큘럼 최신본 있으세요?", "mention": ["garam@example.com"], "buttons": ["있음", "없음"] }
+```
+```json
+{ "sent": { "space": "spaces/AAQAxyz", "thread": "spaces/AAQAxyz/threads/GGGG", "message": "spaces/AAQAxyz/messages/GGGG.HHHH" } }
+```
+
+---
+
+## read_space_messages
+
+이미 있는 스페이스에서 **다른 사람이 쓴 글**을 시간순으로 돌려줍니다. 같은 스레드의 내 글에 번호 안내가 있었으면 `choice`를 읽습니다.
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `space` | string | 예 | 채팅방 주소 또는 `spaces/…` |
+| `thread` | string | | 이 스레드만 |
+| `since` | string | | 이 시각 뒤만 |
+
+```json
+{ "rows": [ { "time": "2026-12-02T11:00:00Z", "who": "문가람", "thread": "spaces/AAQAxyz/threads/GGGG", "choice": "없음",
+              "has_attachment": false, "text": "채팅방에서 온 글: «2 작년 판만 있어요»", "message": "spaces/…" } ] }
 ```
 
 ---

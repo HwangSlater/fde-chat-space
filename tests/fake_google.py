@@ -108,7 +108,7 @@ class FakeGoogle:
         for part in body["text"].split("<")[1:]:
             uid = part.split(">")[0]
             assert uid.startswith("users/") and "@" not in uid, "챗봇은 사용자 번호로만 멘션"
-        thread = self.threads.setdefault((space, thread_key), f"{space}/threads/T{next(self._n)}")
+        thread = thread_name or self.threads.setdefault((space, thread_key), f"{space}/threads/T{next(self._n)}")
         self.writes.append(space)
         sender = self.members[space][self.operator] if self.as_user else "users/app"
         self.messages[name] = {"name": name, "space": space, "thread": thread, "body": body, "sender": sender,
